@@ -595,6 +595,10 @@ td.nt{font-size:12px; line-height:1.4; color:var(--ink-600); max-width:300px;
 }
 .g-nota i{display:block; font-style:normal; font-size:11px; color:var(--ink-400); margin-top:3px}
 
+.verres{margin-left:auto;border:0;cursor:pointer;font-family:inherit;
+  font-size:12px;font-weight:700;color:var(--verde);background:var(--verde-50);
+  border-radius:99px;padding:5px 13px;transition:background .15s}
+.verres.on{background:var(--brand-700);color:#fff}
 .vacio{
   font-size:13.5px; color:var(--ink-500); padding:26px 0; text-align:center;
   background:#fff; border:1px dashed var(--ink-200); border-radius:var(--r);
@@ -883,7 +887,7 @@ footer{
     </section>
 
     <section>
-      <div class="stit"><h2>Lo que está frenado</h2><span class="cnt" id="g-cnt">0</span></div>
+      <div class="stit"><h2>Lo que está frenado</h2><span class="cnt" id="g-cnt">0</span><button class="verres oculto" id="g-vres"></button></div>
       <div id="g-frenos"></div>
     </section>
 
@@ -1012,6 +1016,8 @@ const NO_OPERATIVAS = [
 ];
 
 let DATOS = null, vista = "gabinete", foco = "";
+/* si la lista de frenos muestra los resueltos en vez de los abiertos */
+let verResueltos = false;
 
 window.addEventListener("error", function(ev){
   if (document.getElementById("fallo")) return;
@@ -1546,9 +1552,19 @@ function pintarGabinete(fs){
                             : "Secretaría de " + n.secretaria)}`}</div>
     </article>`).join("");
 
-  /* ---------- quién destraba ---------- */
+  /* Por defecto se ven solo los abiertos: un freno resuelto que se queda
+     en la lista la llena de cosas hechas y tapa lo que falta. El contador
+     de resueltos queda a la vista como botón, así el trabajo hecho no
+     desaparece sin dejar rastro. Un freno reabierto no cuenta como
+     resuelto y nunca se oculta.                                        */
+  const resueltos = fr.filter(f => f.resuelto);
+  const abiertos  = fr.filter(f => !f.resuelto);
+  const lista     = verResueltos ? resueltos : abiertos;
+
+  /* ---------- quién destraba ----------
+     Solo los abiertos: un freno resuelto ya no es deuda de nadie.  */
   const porQuien = {};
-  fr.forEach(f => {
+  abiertos.forEach(f => {
     const k = (f.quien || "").trim() || "Sin destinatario indicado";
     (porQuien[k] = porQuien[k] || []).push(f);
   });
@@ -1568,23 +1584,38 @@ function pintarGabinete(fs){
     </div>`).join("");
 
   /* ---------- los frenos ---------- */
-  document.getElementById("g-cnt").textContent = fr.length;
+  document.getElementById("g-cnt").textContent = abiertos.length;
+
+  const bres = document.getElementById("g-vres");
+  bres.classList.toggle("oculto", !resueltos.length);
+  bres.classList.toggle("on", verResueltos);
+  bres.textContent = verResueltos
+    ? "← volver a los abiertos"
+    : `${resueltos.length} ${resueltos.length === 1 ? "resuelto" : "resueltos"}`;
+  bres.onclick = () => { verResueltos = !verResueltos; pintarGabinete(fs); };
+
+  const fr2 = lista;
   const caja = document.getElementById("g-frenos");
 
-  if (!fr.length){
+  if (!fr2.length){
     caja.innerHTML = `<div class="vacio">${
-      (DATOS.frenosSinCodificar || 0)
-        ? "Todavía no hay frenos codificados para mostrar acá."
-        : "No hay frenos abiertos" + (sec ? " en esta secretaría." : ".")}</div>`;
+      verResueltos
+        ? "No hay frenos resueltos todavía."
+        : (DATOS.frenosSinCodificar || 0)
+          ? "Todavía no hay frenos codificados para mostrar acá."
+          : resueltos.length
+            ? "Ningún freno abierto" + (sec ? " en esta secretaría" : "") +
+              ". Los " + resueltos.length + " resueltos están en el botón de arriba."
+            : "No hay frenos abiertos" + (sec ? " en esta secretaría." : ".")}</div>`;
   } else {
     let html = "", pri = null, abrioResto = false;
-    fr.forEach(f => {
+    fr2.forEach(f => {
       if (f.prioridad !== pri){
         /* lo que no es prioridad alta queda plegado: el gabinete entra por
            los cinco de arriba y despliega el resto si quiere */
         if (pri === "Alta" && !abrioResto){
           abrioResto = true;
-          const n = fr.length - fr.filter(x => x.prioridad === "Alta").length;
+          const n = fr2.length - fr2.filter(x => x.prioridad === "Alta").length;
           html += `<button class="ver-resto" id="ver-resto">Ver los ${n} restantes</button>` +
                   `<div id="resto-frenos" class="oculto">`;
         }
