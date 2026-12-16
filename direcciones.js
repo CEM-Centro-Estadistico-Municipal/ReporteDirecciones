@@ -85,7 +85,8 @@ const CATALOGO = {
     indicadores: [
       { id: "operativos", label: "Operativos de tránsito y alcoholemia", unidad: "cantidad" },
       { id: "actas", label: "Actas de infracción labradas", unidad: "cantidad" },
-      { id: "accidentes", label: "Accidentes registrados en el período", unidad: "cantidad" }
+      { id: "accidentes", label: "Accidentes registrados en el período", unidad: "cantidad" },
+      { id: "licencias", label: "Licencias emitidas", unidad: "cantidad" }
     ]
   },
   "gob-inspeccion": {
